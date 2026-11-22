@@ -1,0 +1,369 @@
+<title>보안 프로젝트 랩</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 상단 프로필 + 요약 스트립 → 좌측 프로젝트 보드(필터) / 우측 사이드(이번 주 할 일, 로드맵, 연습장) */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #16202e;
+  --muted: #5a6677;
+  --line: #d6dce5;
+  --accent: #2650b8;
+  --accent-soft: #e2e9fa;
+  --easy: #1d7a4f;  --easy-bg: #e1f3ea;
+  --mid: #9a5b00;   --mid-bg: #fbefd9;
+  --hard: #b0303a;  --hard-bg: #f9e1e3;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141c; --surface: #172030; --ink: #e6ebf2; --muted: #9aa6b8; --line: #2a3546;
+  --accent: #7f9ff0; --accent-soft: #1f2c4a;
+  --easy: #6fd3a2; --easy-bg: #143327; --mid: #f0b85a; --mid-bg: #3a2c12; --hard: #f08a92; --hard-bg: #3d1a1e;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f141c; --surface: #172030; --ink: #e6ebf2; --muted: #9aa6b8; --line: #2a3546;
+  --accent: #7f9ff0; --accent-soft: #1f2c4a;
+  --easy: #6fd3a2; --easy-bg: #143327; --mid: #f0b85a; --mid-bg: #3a2c12; --hard: #f08a92; --hard-bg: #3d1a1e;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: 1.75rem; font-weight: 700; }
+h2 { font-size: 1.05rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 600; }
+.mono { font-family: var(--font-mono); }
+.label { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.prompt { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+.prompt b { color: var(--accent); font-weight: 600; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag { font-size: .8rem; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.term { min-width: 0; flex: 1 1 260px; max-width: 380px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.term-row { display: flex; justify-content: space-between; font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 22px 0 28px; }
+.stat { background: var(--surface); padding: 14px 16px; }
+.stat .n { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* main grid */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; align-items: start; }
+@media (max-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.board-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); padding: 4px 12px; border-radius: 999px; font-size: .82rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card[data-status="done"] { opacity: .72; }
+.card-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.id { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
+.lvl { font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 4px; }
+.lvl.easy { color: var(--easy); background: var(--easy-bg); }
+.lvl.mid { color: var(--mid); background: var(--mid-bg); }
+.lvl.hard { color: var(--hard); background: var(--hard-bg); }
+.why { font-size: .88rem; color: var(--muted); margin: 0; }
+.stack { display: flex; flex-wrap: wrap; gap: 4px; }
+.stack span { font-family: var(--font-mono); font-size: .72rem; padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.meta { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+details { font-size: .87rem; border-top: 1px dashed var(--line); padding-top: 8px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+details ul { margin: 8px 0 0; padding-left: 18px; }
+details li { margin-bottom: 3px; }
+details p { margin: 8px 0 0; }
+.status { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: auto; }
+.status button { border: 0; background: transparent; padding: 5px 0; font-size: .8rem; cursor: pointer; border-right: 1px solid var(--line); }
+.status button:last-child { border-right: 0; }
+.status button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
+
+/* side */
+.side { display: flex; flex-direction: column; gap: 22px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.panel h2 { margin-bottom: 10px; }
+.todo { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.todo label { display: flex; gap: 8px; align-items: flex-start; font-size: .9rem; cursor: pointer; }
+.todo input { margin-top: 5px; accent-color: var(--accent); }
+.todo input:checked + span { text-decoration: line-through; color: var(--muted); }
+.add { display: flex; gap: 6px; margin-top: 10px; }
+.add input { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: .88rem; }
+.add button { border: 1px solid var(--accent); background: var(--accent); color: var(--bg); border-radius: 6px; padding: 0 12px; cursor: pointer; font-size: .85rem; }
+.road { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.road li { position: relative; padding: 0 0 14px 22px; font-size: .88rem; }
+.road li::before { content: ""; position: absolute; left: 4px; top: 7px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); }
+.road li::after { content: ""; position: absolute; left: 9px; top: 18px; bottom: 0; width: 1px; background: var(--line); }
+.road li:last-child::after { display: none; }
+.road li.now::before { background: var(--accent); }
+.road b { display: block; font-size: .8rem; font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+.links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; }
+.links li { display: flex; justify-content: space-between; gap: 8px; }
+.links small { color: var(--muted); }
+.note { font-size: .82rem; color: var(--muted); border-left: 3px solid var(--hard); padding-left: 10px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="prompt"><b>student@seclab</b>:~$ whoami</div>
+      <h1>보안 프로젝트 랩</h1>
+      <div class="tags">
+        <span class="tag">컴퓨터공학과 2학년</span>
+        <span class="tag">21세</span>
+        <span class="tag">보안동아리</span>
+        <span class="tag">주력 언어: Python</span>
+      </div>
+    </div>
+    <div class="term">
+      <div class="term-row"><span class="label">2026 2학기 진행률</span><span id="termPct" class="mono">–</span></div>
+      <div class="bar"><span id="termBar" style="width:0%"></span></div>
+      <div class="term-row" style="margin-top:6px;color:var(--muted)"><span>9/1 개강</span><span id="termLeft">–</span><span>12/19 종강(예상)</span></div>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="요약">
+    <div class="stat"><div class="label">추천 프로젝트</div><div class="n" id="sTotal">0</div></div>
+    <div class="stat"><div class="label">관심 표시</div><div class="n" id="sWant">0</div></div>
+    <div class="stat"><div class="label">진행 중</div><div class="n" id="sDoing">0</div></div>
+    <div class="stat"><div class="label">완료</div><div class="n" id="sDone">0</div></div>
+  </section>
+
+  <div class="grid">
+    <main>
+      <div class="board-head">
+        <h2>추천 프로젝트 보드</h2>
+        <span class="label" id="count"></span>
+      </div>
+      <div class="filters">
+        <div class="chips" id="areaChips" role="group" aria-label="분야 필터"></div>
+        <div class="chips" id="lvlChips" role="group" aria-label="난이도 필터"></div>
+      </div>
+      <div class="cards" id="cards"></div>
+    </main>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>이번 주 할 일</h2>
+        <ul class="todo" id="todo"></ul>
+        <form class="add" id="addForm">
+          <input id="todoInput" type="text" placeholder="할 일 추가" aria-label="할 일 추가">
+          <button type="submit">추가</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>추천 로드맵</h2>
+        <ol class="road">
+          <li class="now"><b>지금 · 2학년 2학기 말</b>P01 포트 스캐너, P03 비밀번호 검사기로 Python 네트워크·해시 감 잡기</li>
+          <li><b>겨울방학 (12–2월)</b>P02 패킷 분석기 + P08 로그 탐지기. Dreamhack 웹/포너블 입문 로드맵 병행</li>
+          <li><b>3학년 1학기</b>운영체제·네트워크 수업과 맞물려 P10 ELF 파서, P06 취약 웹앱 랩</li>
+          <li><b>여름방학</b>동아리 CTF용 P11 플랫폼 구축, 직접 문제 출제</li>
+          <li><b>3학년 2학기 이후</b>P14 퍼저 또는 P15 E2E 채팅으로 포트폴리오 대표작 만들기, 보안 캠프·인턴 지원</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <h2>연습장</h2>
+        <ul class="links">
+          <li><a href="https://dreamhack.io" target="_blank" rel="noopener">Dreamhack</a><small>국내 워게임·강의</small></li>
+          <li><a href="https://portswigger.net/web-security" target="_blank" rel="noopener">PortSwigger Academy</a><small>웹 취약점 랩</small></li>
+          <li><a href="https://overthewire.org/wargames/" target="_blank" rel="noopener">OverTheWire</a><small>리눅스·기초</small></li>
+          <li><a href="https://picoctf.org" target="_blank" rel="noopener">picoCTF</a><small>입문 CTF</small></li>
+          <li><a href="https://pwn.college" target="_blank" rel="noopener">pwn.college</a><small>시스템·포너블</small></li>
+          <li><a href="https://cryptohack.org" target="_blank" rel="noopener">CryptoHack</a><small>암호</small></li>
+        </ul>
+      </section>
+
+      <p class="note">스캐너·크래커·퍼저류는 내 PC, 직접 띄운 VM/도커 랩, 허가받은 CTF 서버에서만 실행하세요. 남의 시스템에 허가 없이 쓰면 정보통신망법 위반입니다.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+const PROJECTS = [
+  { id:"P01", area:"네트워크", lvl:"easy", title:"멀티스레드 포트 스캐너",
+    why:"소켓 프로그래밍과 TCP 3-way handshake를 코드로 체감하는 가장 빠른 길. 2학년이 첫 보안 툴로 만들기 딱 맞는 크기.",
+    stack:["Python","socket","threading","argparse"], weeks:"1–2주",
+    learn:["TCP connect 스캔과 SYN 스캔의 차이","타임아웃·동시성 제어","배너 그래빙으로 서비스 식별"],
+    first:"localhost에 nc로 포트 몇 개 열어두고 1–1024 범위 connect 스캔부터 구현" },
+  { id:"P02", area:"네트워크", lvl:"mid", title:"패킷 스니퍼 & 프로토콜 분석기",
+    why:"Wireshark가 내부에서 뭘 하는지 알게 되고, 3학년 컴퓨터네트워크 수업 내용을 미리 손으로 익힘.",
+    stack:["Python","scapy","struct","pcap"], weeks:"2–3주",
+    learn:["Ethernet/IP/TCP 헤더 직접 파싱","HTTP·DNS 트래픽 재조립","pcap 파일 저장·불러오기"],
+    first:"raw socket으로 자기 PC 트래픽을 받아 IP 헤더 필드만 출력해보기" },
+  { id:"P03", area:"암호", lvl:"easy", title:"비밀번호 강도 검사기 + 유출 확인",
+    why:"엔트로피 계산, 해시, k-익명성 API를 한 번에 다뤄서 작지만 설명할 거리가 많은 포트폴리오.",
+    stack:["Python","hashlib","requests","HIBP API"], weeks:"1주",
+    learn:["엔트로피와 사전 기반 점수","SHA-1 앞 5자리만 보내는 k-익명성","CLI→간단 웹 UI 확장"],
+    first:"길이·문자 종류 기반 점수 함수 작성 후 rockyou 상위 1만 개와 대조" },
+  { id:"P04", area:"암호", lvl:"mid", title:"해시 크래킹 벤치마크 랩",
+    why:"MD5와 bcrypt/argon2가 왜 다른지 숫자로 보여줄 수 있어 동아리 발표 소재로 좋음.",
+    stack:["Python","hashlib","bcrypt","multiprocessing"], weeks:"2주",
+    learn:["사전·규칙 기반 대입","솔트와 키 스트레칭의 효과","초당 시도 횟수 측정과 그래프화"],
+    first:"직접 만든 테스트 해시 20개를 사전 대입으로 풀고 알고리즘별 소요 시간 기록" },
+  { id:"P05", area:"암호", lvl:"mid", title:"패딩 오라클 공격 실습 서버",
+    why:"AES-CBC를 직접 구현·공격해보면 '암호는 직접 만들지 마라'를 몸으로 이해함. CTF 암호 분야 단골.",
+    stack:["Python","cryptography","Flask"], weeks:"2–3주",
+    learn:["블록 암호 운용 모드","패딩 오라클 원리와 자동화 공격","AEAD(GCM)로 패치"],
+    first:"PKCS#7 패딩 검증 결과만 알려주는 취약 엔드포인트 작성" },
+  { id:"P06", area:"웹", lvl:"mid", title:"의도적 취약 웹앱 (동아리 교육용)",
+    why:"SQLi·XSS·IDOR를 만들고 직접 고치는 과정이 공격·방어 양쪽 이해를 가장 빨리 끌어올림. 신입 교육 자료로 재사용 가능.",
+    stack:["Flask","SQLite","Docker","Jinja2"], weeks:"3–4주",
+    learn:["OWASP Top 10 취약점 재현","취약 버전/패치 버전 브랜치 비교","도커로 배포해 동아리원 실습"],
+    first:"로그인·게시판 두 기능만 만들고 문자열 연결 SQL로 SQLi 심기" },
+  { id:"P07", area:"웹", lvl:"mid", title:"경량 웹 취약점 스캐너",
+    why:"P06 랩을 대상으로 돌리면 공격 페이로드와 탐지 로직을 같이 설계해볼 수 있음.",
+    stack:["Python","requests","BeautifulSoup","asyncio"], weeks:"3주",
+    learn:["크롤링과 폼 파라미터 추출","반사형 XSS·에러 기반 SQLi 탐지","오탐 줄이기와 리포트 생성"],
+    first:"P06의 모든 폼을 수집해 파라미터 목록을 JSON으로 출력" },
+  { id:"P08", area:"방어", lvl:"easy", title:"SSH 무차별 대입 탐지기",
+    why:"블루팀 시각을 키우는 첫 프로젝트. 정규식·시간창 집계·자동 차단까지 실무 관제와 닮음.",
+    stack:["Python","regex","iptables","systemd"], weeks:"1–2주",
+    learn:["auth.log 파싱","IP별 실패 횟수 슬라이딩 윈도우","임계치 초과 시 차단·알림"],
+    first:"샘플 auth.log에서 Failed password 줄을 IP별로 세기" },
+  { id:"P09", area:"방어", lvl:"easy", title:"파일 무결성 모니터",
+    why:"짧은 기간에 완성 가능하고, 해시·파일시스템 이벤트·변조 탐지 개념을 정리하기 좋음.",
+    stack:["Python","hashlib","watchdog","SQLite"], weeks:"1주",
+    learn:["기준선(baseline) 해시 DB","생성·수정·삭제 이벤트 감시","변경 리포트와 알림"],
+    first:"지정 폴더의 SHA-256 기준선을 SQLite에 저장하고 재실행 시 비교" },
+  { id:"P10", area:"리버싱", lvl:"mid", title:"ELF 파서 & 바이너리 분석기",
+    why:"시스템프로그래밍·운영체제 수업과 직결되고, 포너블/리버싱 입문 전에 바이너리 구조를 확실히 잡아줌.",
+    stack:["Python","C","struct","pyelftools(비교용)"], weeks:"2–3주",
+    learn:["ELF 헤더·섹션·심볼 테이블","보호기법(NX, PIE, RELRO, Canary) 판별","checksec 직접 구현"],
+    first:"ELF 매직 넘버와 헤더 필드를 struct.unpack으로 읽어 출력" },
+  { id:"P11", area:"인프라", lvl:"hard", title:"동아리 CTF 플랫폼",
+    why:"동아리에 바로 쓰이는 결과물. 인증·권한·레이스 컨디션 같은 보안 이슈를 내 서비스에서 직접 막아봐야 함.",
+    stack:["FastAPI","PostgreSQL","Docker","Redis"], weeks:"5–8주",
+    learn:["플래그 제출·채점·스코어보드","문제별 컨테이너 격리","레이트 리밋과 부정행위 방지"],
+    first:"문제 등록·플래그 제출 API 두 개와 DB 스키마부터 설계" },
+  { id:"P12", area:"포렌식", lvl:"hard", title:"디스크 이미지 타임라인 생성기",
+    why:"포렌식 대회(디지털포렌식 챌린지 등) 준비와 연결되고, 파일시스템 구조를 깊게 이해하게 됨.",
+    stack:["Python","pytsk3","Volatility 3","pandas"], weeks:"4–6주",
+    learn:["MAC 타임 수집과 정렬","브라우저·레지스트리 아티팩트 파싱","타임라인 시각화"],
+    first:"직접 만든 작은 FAT32 이미지에서 파일 목록과 시간 정보 추출" },
+  { id:"P13", area:"방어", lvl:"mid", title:"피싱 URL 탐지기",
+    why:"보안과 머신러닝을 엮는 주제라 공모전·학부연구 지원 때 이야깃거리가 됨.",
+    stack:["Python","scikit-learn","tldextract","Flask"], weeks:"3–4주",
+    learn:["URL 특징 추출(길이, 서브도메인, 엔트로피)","공개 데이터셋 학습·평가","브라우저 확장 또는 API로 서빙"],
+    first:"PhishTank 공개 데이터와 정상 URL 각 1천 개로 특징 10개 뽑기" },
+  { id:"P14", area:"시스템", lvl:"hard", title:"뮤테이션 퍼저",
+    why:"취약점 연구의 핵심 도구를 직접 만들어보는 경험. 3학년 이후 대표 포트폴리오감.",
+    stack:["Python","C","AFL++(비교용)","gdb"], weeks:"4–6주",
+    learn:["비트플립·바이트 삽입 변이 전략","크래시 수집과 중복 제거","커버리지 피드백 개념"],
+    first:"일부러 버그를 심은 C 파서를 만들고 랜덤 입력으로 크래시 재현" },
+  { id:"P15", area:"암호", lvl:"hard", title:"E2E 암호화 채팅",
+    why:"키 교환·인증·전방향 안전성을 설계 단위로 고민하게 되어 암호 응용 이해가 한 단계 올라감.",
+    stack:["Python","cryptography","websockets","X25519/AES-GCM"], weeks:"4–5주",
+    learn:["ECDH 키 교환과 키 유도(HKDF)","AEAD로 메시지 무결성","재전송·중간자 공격 대응"],
+    first:"두 클라이언트가 X25519로 공유 키를 만들고 AES-GCM 메시지 1개 주고받기" }
+];
+const LVL = { easy:"입문", mid:"중급", hard:"심화" };
+const STATUS = [["want","관심"],["doing","진행 중"],["done","완료"]];
+const DEFAULT_TODO = [
+  {t:"P01 포트 스캐너 레포 만들고 README 작성 (예시)", d:false},
+  {t:"Dreamhack 웹해킹 입문 2강 듣기 (예시)", d:false},
+  {t:"동아리 세미나 주제 정하기 (예시)", d:false}
+];
+
+function load(k, fb){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+let status = load("seclab.status", {});
+let todos = load("seclab.todo", DEFAULT_TODO);
+let fArea = "전체", fLvl = "전체";
+
+function chips(el, items, get, set){
+  el.innerHTML = "";
+  items.forEach(v => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = v.label;
+    b.setAttribute("aria-pressed", String(get() === v.key));
+    b.onclick = () => { set(v.key); renderFilters(); renderCards(); };
+    el.appendChild(b);
+  });
+}
+function renderFilters(){
+  const areas = ["전체", ...new Set(PROJECTS.map(p => p.area))];
+  chips(document.getElementById("areaChips"), areas.map(a => ({key:a, label:a})), () => fArea, v => fArea = v);
+  chips(document.getElementById("lvlChips"),
+    [{key:"전체",label:"모든 난이도"}, ...Object.entries(LVL).map(([k,l]) => ({key:k,label:l})),
+     {key:"mine",label:"내가 표시한 것"}],
+    () => fLvl, v => fLvl = v);
+}
+function esc(s){ return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function renderCards(){
+  const list = PROJECTS.filter(p =>
+    (fArea === "전체" || p.area === fArea) &&
+    (fLvl === "전체" || (fLvl === "mine" ? !!status[p.id] : p.lvl === fLvl)));
+  const box = document.getElementById("cards");
+  document.getElementById("count").textContent = list.length + " / " + PROJECTS.length + "개 표시";
+  if (!list.length) { box.innerHTML = '<div class="empty">조건에 맞는 프로젝트가 없어요. 필터를 바꿔보세요.</div>'; renderStats(); return; }
+  box.innerHTML = list.map(p => `
+    <article class="card" data-status="${status[p.id]||""}">
+      <div class="card-top"><span class="id">${p.id} · ${p.area}</span><span class="lvl ${p.lvl}">${LVL[p.lvl]}</span></div>
+      <h3>${esc(p.title)}</h3>
+      <p class="why">${esc(p.why)}</p>
+      <div class="stack">${p.stack.map(s => `<span>${esc(s)}</span>`).join("")}</div>
+      <div class="meta"><span>예상 ${p.weeks}</span></div>
+      <details>
+        <summary>배우는 것 · 첫 단계</summary>
+        <ul>${p.learn.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+        <p><strong>첫 단계:</strong> ${esc(p.first)}</p>
+      </details>
+      <div class="status" role="group" aria-label="${esc(p.title)} 상태">
+        ${STATUS.map(([k,l]) => `<button type="button" data-id="${p.id}" data-s="${k}" aria-pressed="${status[p.id]===k}">${l}</button>`).join("")}
+      </div>
+    </article>`).join("");
+  box.querySelectorAll(".status button").forEach(b => b.onclick = () => {
+    const id = b.dataset.id, s = b.dataset.s;
+    if (status[id] === s) delete status[id]; else status[id] = s;
+    save("seclab.status", status); renderCards();
+  });
+  renderStats();
+}
+function renderStats(){
+  const v = Object.values(status);
+  document.getElementById("sTotal").textContent = PROJECTS.length;
+  document.getElementById("sWant").textContent = v.filter(x => x==="want").length;
+  document.getElementById("sDoing").textContent = v.filter(x => x==="doing").length;
+  document.getElementById("sDone").textContent = v.filter(x => x==="done").length;
+}
+function renderTodo(){
+  const ul = document.getElementById("todo");
+  ul.innerHTML = todos.map((t,i) => `<li><label><input type="checkbox" id="todo-${i}" data-i="${i}" ${t.d?"checked":""}><span>${esc(t.t)}</span></label></li>`).join("");
+  ul.querySelectorAll("input").forEach(c => c.onchange = () => { todos[c.dataset.i].d = c.checked; save("seclab.todo", todos); });
+}
+document.getElementById("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const inp = document.getElementById("todoInput"); const t = inp.value.trim();
+  if (!t) return;
+  todos = todos.filter(x => !x.d).concat({t, d:false});
+  save("seclab.todo", todos); inp.value = ""; renderTodo();
+});
+function renderTerm(){
+  const s = new Date(2026,8,1), e = new Date(2026,11,19), n = new Date();
+  const pct = Math.max(0, Math.min(100, Math.round((n - s) / (e - s) * 100)));
+  const left = Math.ceil((e - n) / 86400000);
+  document.getElementById("termPct").textContent = pct + "%";
+  document.getElementById("termBar").style.width = pct + "%";
+  document.getElementById("termLeft").textContent = left > 0 ? "종강까지 D-" + left : "방학 중";
+}
+renderTerm(); renderFilters(); renderCards(); renderTodo();
+</script>
