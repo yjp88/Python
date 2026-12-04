@@ -115,6 +115,9 @@ details p { margin: 8px 0 0; }
 .links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; }
 .links li { display: flex; justify-content: space-between; gap: 8px; }
 .links small { color: var(--muted); }
+.rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; }
+.rules li::marker { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+.rules small { display: block; color: var(--muted); font-size: .8rem; }
 .note { font-size: .82rem; color: var(--muted); border-left: 3px solid var(--hard); padding-left: 10px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -176,6 +179,17 @@ details p { margin: 8px 0 0; }
           <li><b>3학년 1학기</b>운영체제·네트워크 수업과 맞물려 P10 ELF 파서, P06 취약 웹앱 랩</li>
           <li><b>여름방학</b>동아리 CTF용 P11 플랫폼 구축, 직접 문제 출제</li>
           <li><b>3학년 2학기 이후</b>P14 퍼저 또는 P15 E2E 채팅으로 포트폴리오 대표작 만들기, 보안 캠프·인턴 지원</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <h2>AI 사용 원칙</h2>
+        <ol class="rules">
+          <li>코드 대신 작성해 달라고 하지 않기<small>코드는 내가 쓰고, AI에게는 방향만 묻는다</small></li>
+          <li>스스로 해석하기 전에 설명을 요청하지 않기<small>내 해석을 먼저 말하고 질문한다</small></li>
+          <li>오류가 나면 먼저 디버거와 공식 문서 활용하기<small>traceback → breakpoint() → 공식 문서 순서</small></li>
+          <li>내 코드와 사고 과정이 맞는지 검증받기<small>"이렇게 생각해서 이렇게 짰다"를 함께 보여준다</small></li>
+          <li>정답 대신 힌트만 요청하기<small>약한 힌트부터 한 단계씩</small></li>
         </ol>
       </section>
 
